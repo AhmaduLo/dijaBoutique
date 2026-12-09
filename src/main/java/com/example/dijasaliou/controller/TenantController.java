@@ -58,7 +58,9 @@ public class TenantController {
                 admin != null ? admin.getEmail() : null,
                 tenant.getTimezone(),
                 tenant.getConditionsGaranties(),
-                tenant.getMentionsLegales()
+                tenant.getMentionsLegales(),
+                tenant.getModeleFacture(),
+                tenant.getCouleurFacture()
         );
 
         return ResponseEntity.ok(response);
@@ -91,7 +93,9 @@ public class TenantController {
                 admin != null ? admin.getEmail() : null,
                 tenant.getTimezone(),
                 tenant.getConditionsGaranties(),
-                tenant.getMentionsLegales()
+                tenant.getMentionsLegales(),
+                tenant.getModeleFacture(),
+                tenant.getCouleurFacture()
         );
 
         return ResponseEntity.ok(response);
@@ -128,7 +132,9 @@ public class TenantController {
                 admin != null ? admin.getEmail() : null,
                 tenantMisAJour.getTimezone(),
                 tenantMisAJour.getConditionsGaranties(),
-                tenantMisAJour.getMentionsLegales()
+                tenantMisAJour.getMentionsLegales(),
+                tenantMisAJour.getModeleFacture(),
+                tenantMisAJour.getCouleurFacture()
         );
 
         return ResponseEntity.ok(response);
@@ -174,7 +180,9 @@ public class TenantController {
                 admin != null ? admin.getEmail() : null,
                 tenantMisAJour.getTimezone(),
                 tenantMisAJour.getConditionsGaranties(),
-                tenantMisAJour.getMentionsLegales()
+                tenantMisAJour.getMentionsLegales(),
+                tenantMisAJour.getModeleFacture(),
+                tenantMisAJour.getCouleurFacture()
         );
 
         return ResponseEntity.ok(response);
@@ -220,6 +228,8 @@ public class TenantController {
             String emailProprietaire,
             String timezone,
             String conditionsGaranties,
-            String mentionsLegales
+            String mentionsLegales,
+            String modeleFacture,
+            String couleurFacture
     ) {}
 }

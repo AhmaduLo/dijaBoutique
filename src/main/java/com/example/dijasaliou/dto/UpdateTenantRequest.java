@@ -52,4 +52,10 @@ public class UpdateTenantRequest {
      * juridiction, TVA, escompte...). Null ou vide → bloc non imprimé.
      */
     private String mentionsLegales;
+
+    /** Modèle de facture (voir TenantEntity.modeleFacture). Vide → modèle par défaut. */
+    private String modeleFacture;
+
+    /** Couleur du modèle de facture (#RRGGBB). Vide → couleur par défaut du modèle. */
+    private String couleurFacture;
 }

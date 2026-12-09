@@ -107,6 +107,17 @@ public class TenantEntity {
     @Column(name = "mentions_legales", columnDefinition = "TEXT")
     private String mentionsLegales;
 
+    /**
+     * Modèle de facture choisi dans Paramètres → Mes factures (CLASSIQUE, MODERNE, MINIMALISTE,
+     * ENTETE, CARNET, WORD, CACHET, DETAILLE, EXCEL, TICKET). Null → CLASSIQUE.
+     */
+    @Column(name = "modele_facture", length = 30)
+    private String modeleFacture;
+
+    /** Couleur principale du modèle de facture (#RRGGBB). Null → couleur par défaut du modèle. */
+    @Column(name = "couleur_facture", length = 9)
+    private String couleurFacture;
+
     /** Devise préférée de cette boutique (code ISO ex: XOF, EUR, USD). Chaque boutique a la sienne. */
     @Column(name = "devise_preferee", length = 10)
     @Builder.Default

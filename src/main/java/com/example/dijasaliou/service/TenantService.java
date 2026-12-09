@@ -25,6 +25,11 @@ import java.util.List;
 @Slf4j
 public class TenantService {
 
+    /** Codes des modèles de facture proposés dans Paramètres → Mes factures. */
+    public static final java.util.Set<String> MODELES_FACTURE = java.util.Set.of(
+            "CLASSIQUE", "MODERNE", "MINIMALISTE", "ENTETE", "CARNET",
+            "WORD", "CACHET", "DETAILLE", "EXCEL", "TICKET");
+
     private final TenantRepository tenantRepository;
     private final UserRepository userRepository;
 
@@ -192,6 +197,24 @@ public class TenantService {
         if (request.getMentionsLegales() != null) {
             String txt = request.getMentionsLegales().trim();
             tenant.setMentionsLegales(txt.isEmpty() ? null : txt);
+        }
+
+        // Modèle de facture (optionnel, vide → modèle par défaut)
+        if (request.getModeleFacture() != null) {
+            String m = request.getModeleFacture().trim().toUpperCase();
+            if (!m.isEmpty() && !MODELES_FACTURE.contains(m)) {
+                throw new IllegalArgumentException("Modèle de facture inconnu : " + request.getModeleFacture());
+            }
+            tenant.setModeleFacture(m.isEmpty() ? null : m);
+        }
+
+        // Couleur du modèle (optionnel, vide → couleur par défaut)
+        if (request.getCouleurFacture() != null) {
+            String c = request.getCouleurFacture().trim();
+            if (!c.isEmpty() && !c.matches("^#[0-9a-fA-F]{6}$")) {
+                throw new IllegalArgumentException("Couleur de facture invalide : " + c);
+            }
+            tenant.setCouleurFacture(c.isEmpty() ? null : c.toLowerCase());
         }
 
         // Forcer la sauvegarde du tenant
