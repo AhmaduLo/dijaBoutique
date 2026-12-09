@@ -115,7 +115,7 @@ public class SuperAdminController {
 
     /**
      * GET /superadmin/tenants/fantomes
-     * Liste des comptes "fantômes" : créés > 5 mois, jamais connectés.
+     * Liste des comptes "fantômes" : dernière activité > 5 mois.
      */
     @GetMapping("/tenants/fantomes")
     public ResponseEntity<List<TenantAdminDto>> getFantomes() {

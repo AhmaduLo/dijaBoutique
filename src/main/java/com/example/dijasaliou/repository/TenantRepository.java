@@ -131,16 +131,17 @@ public interface TenantRepository extends JpaRepository<TenantEntity, Long> {
     List<TenantEntity> findInactiveSince(@Param("seuil") LocalDateTime seuil);
 
     /**
-     * Comptes "fantômes" : créés AVANT :seuilCreation et dont AUCUN utilisateur
-     * ne s'est JAMAIS connecté (derniereConnexion = null pour tous les users).
+     * Comptes "fantômes" : créés AVANT :seuil et dont la dernière activité
+     * (derniereConnexion la plus récente parmi leurs users) remonte AVANT :seuil,
+     * ou qui n'ont jamais eu d'activité.
      */
     @Query("SELECT t FROM TenantEntity t WHERE t.deleted = false " +
-           "AND t.dateCreation < :seuilCreation " +
+           "AND t.dateCreation < :seuil " +
            "AND NOT EXISTS (" +
            "  SELECT 1 FROM UserEntity u WHERE u.tenant = t AND u.deleted = false " +
-           "  AND u.derniereConnexion IS NOT NULL" +
+           "  AND u.derniereConnexion >= :seuil" +
            ")")
-    List<TenantEntity> findFantomes(@Param("seuilCreation") LocalDateTime seuilCreation);
+    List<TenantEntity> findFantomes(@Param("seuil") LocalDateTime seuil);
 
     /**
      * IDs des tenants dont l'admin propriétaire a vérifié son adresse email.

@@ -119,7 +119,7 @@ public class SuperAdminService {
      *   - "week"         : connecté cette semaine
      *   - "month"        : connecté ce mois
      *   - "inactive_30d" : aucun user connecté depuis 30 jours (ou jamais)
-     *   - "ghost"        : créé > 5 mois sans qu'aucun user ne se soit jamais connecté
+     *   - "ghost"        : dernière activité > 5 mois (ou jamais)
      *   - null/vide      : tous les tenants
      */
     public PagedResponse<TenantAdminDto> getAllTenants(int page, int size, String search, String activite,
@@ -1001,7 +1001,7 @@ public class SuperAdminService {
     /**
      * Stats d'activité d'usage (vs stats commerciales du dashboard).
      * Compte les utilisateurs UNIQUES qui se sont connectés récemment + les
-     * boutiques actives + les comptes "fantômes" (créés > 5 mois, jamais connectés).
+     * boutiques actives + les comptes "fantômes" (dernière activité > 5 mois).
      */
     @Transactional(readOnly = true)
     public Map<String, Object> getActivityStats() {
@@ -1043,7 +1043,7 @@ public class SuperAdminService {
     }
 
     /**
-     * Liste des comptes fantômes : créés il y a > 5 mois, aucun user jamais connecté.
+     * Liste des comptes fantômes : dernière activité > 5 mois (ou jamais).
      * Candidats au nettoyage.
      */
     @Transactional(readOnly = true)
