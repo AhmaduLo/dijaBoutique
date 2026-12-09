@@ -89,7 +89,7 @@ public class AchatController {
     @GetMapping("/utilisateur/{utilisateurId}")
     public ResponseEntity<List<AchatDto>> obtenirAchatsParUtilisateur(@PathVariable Long utilisateurId) {
         // 1. Récupérer l'utilisateur depuis la base
-        UserEntity utilisateur = userService.obtenirUtilisateurParId(utilisateurId);
+        UserEntity utilisateur = userService.obtenirUtilisateurDuTenantParId(utilisateurId);
 
         // 2. Récupérer ses achats
         List<AchatEntity> achats = achatService.obtenirAchatsParUtilisateur(utilisateur);

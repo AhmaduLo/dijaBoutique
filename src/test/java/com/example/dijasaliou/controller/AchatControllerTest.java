@@ -227,7 +227,7 @@ class AchatControllerTest {
         // Arrange
         Long utilisateurId = 1L;
         List<AchatEntity> achats = Arrays.asList(achatTest, achatTest2);
-        when(userService.obtenirUtilisateurParId(utilisateurId)).thenReturn(utilisateurTest);
+        when(userService.obtenirUtilisateurDuTenantParId(utilisateurId)).thenReturn(utilisateurTest);
         when(achatService.obtenirAchatsParUtilisateur(utilisateurTest)).thenReturn(achats);
 
         // Act & Assert
@@ -240,7 +240,7 @@ class AchatControllerTest {
                 .andExpect(jsonPath("$[1].id", is("test-id-2")))
                 .andExpect(jsonPath("$[1].nomProduit", is("Bracelet en argent")));
 
-        verify(userService, times(1)).obtenirUtilisateurParId(utilisateurId);
+        verify(userService, times(1)).obtenirUtilisateurDuTenantParId(utilisateurId);
         verify(achatService, times(1)).obtenirAchatsParUtilisateur(utilisateurTest);
     }
 
@@ -249,7 +249,7 @@ class AchatControllerTest {
     void obtenirAchatsParUtilisateur_DevraitRetournerListeVide() throws Exception {
         // Arrange
         Long utilisateurId = 1L;
-        when(userService.obtenirUtilisateurParId(utilisateurId)).thenReturn(utilisateurTest);
+        when(userService.obtenirUtilisateurDuTenantParId(utilisateurId)).thenReturn(utilisateurTest);
         when(achatService.obtenirAchatsParUtilisateur(utilisateurTest)).thenReturn(Arrays.asList());
 
         // Act & Assert
@@ -258,7 +258,7 @@ class AchatControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
 
-        verify(userService, times(1)).obtenirUtilisateurParId(utilisateurId);
+        verify(userService, times(1)).obtenirUtilisateurDuTenantParId(utilisateurId);
         verify(achatService, times(1)).obtenirAchatsParUtilisateur(utilisateurTest);
     }
 

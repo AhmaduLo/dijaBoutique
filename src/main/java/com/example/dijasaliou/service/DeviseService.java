@@ -203,6 +203,7 @@ public class DeviseService {
     public DeviseEntity definirDeviseParDefaut(Long id) {
         DeviseEntity devise = deviseRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Devise non trouvée avec l'ID : " + id));
+        verifierVisiblePourTenantCourant(devise);
 
         if (devise.getIsDefault()) {
             return devise;

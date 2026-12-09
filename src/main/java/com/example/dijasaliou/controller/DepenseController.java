@@ -75,7 +75,7 @@ public class DepenseController {
     public ResponseEntity<List<DepenseDto>> obtenirDepensesParUtilisateur(
             @PathVariable Long utilisateurId) {
 
-        UserEntity utilisateur = userService.obtenirUtilisateurParId(utilisateurId);
+        UserEntity utilisateur = userService.obtenirUtilisateurDuTenantParId(utilisateurId);
         List<DepenseEntity> depenses = depenseService.obtenirDepensesParUtilisateur(utilisateur);
 
         List<DepenseDto> depensesDto = depenses.stream()

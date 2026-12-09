@@ -114,8 +114,14 @@ public class AchatService {
      */
     @Transactional(readOnly = true)
     public AchatEntity obtenirAchatParId(String id) {
-        return achatRepository.findById(id)
+        AchatEntity achat = achatRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Achat non trouvé avec l'ID : " + id));
+        // findById n'applique pas le filtre tenant : on vérifie la boutique explicitement
+        if (achat.getTenant() == null
+                || !achat.getTenant().getTenantUuid().equals(tenantService.getCurrentTenant().getTenantUuid())) {
+            throw new SecurityException("Accès refusé : cette ressource ne vous appartient pas");
+        }
+        return achat;
     }
 
     /**

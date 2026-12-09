@@ -55,7 +55,7 @@ public class UserController {
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyAuthority('GERANT', 'ADMIN')")
     public ResponseEntity<UserDto> obtenirParId(@PathVariable Long id) {
-        UserEntity utilisateur = userService.obtenirUtilisateurParId(id);
+        UserEntity utilisateur = userService.obtenirUtilisateurDuTenantParId(id);
         return ResponseEntity.ok(UserDto.fromEntity(utilisateur));
     }
 

@@ -72,8 +72,7 @@ public class BonLivraisonService {
      */
     @Transactional(readOnly = true)
     public BonLivraisonDto getParId(String id) {
-        BonLivraisonEntity bl = bonLivraisonRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Bon de livraison non trouvé : " + id));
+        BonLivraisonEntity bl = trouver(id);
         return toDto(bl);
     }
 
@@ -119,8 +118,7 @@ public class BonLivraisonService {
      */
     @Transactional
     public BonLivraisonDto marquerLivre(String id) {
-        BonLivraisonEntity bl = bonLivraisonRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Bon de livraison non trouvé : " + id));
+        BonLivraisonEntity bl = trouver(id);
 
         bl.setStatut(BonLivraisonEntity.Statut.LIVRE);
         bl.setDateLivraisonEffective(LocalDateTime.now());
@@ -135,8 +133,7 @@ public class BonLivraisonService {
      */
     @Transactional
     public BonLivraisonDto annuler(String id) {
-        BonLivraisonEntity bl = bonLivraisonRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Bon de livraison non trouvé : " + id));
+        BonLivraisonEntity bl = trouver(id);
 
         bl.setStatut(BonLivraisonEntity.Statut.ANNULE);
         BonLivraisonEntity saved = bonLivraisonRepository.save(bl);
@@ -150,14 +147,20 @@ public class BonLivraisonService {
      */
     @Transactional
     public void supprimer(String id) {
-        BonLivraisonEntity bl = bonLivraisonRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Bon de livraison non trouvé : " + id));
+        BonLivraisonEntity bl = trouver(id);
 
         bonLivraisonRepository.delete(bl);
         log.info("[BL] Supprimé : {}", bl.getNumeroBL());
     }
 
     // ==================== PRIVÉ ====================
+
+    /** Bon de livraison de la boutique courante uniquement (sinon « non trouvé »). */
+    private BonLivraisonEntity trouver(String id) {
+        TenantEntity tenant = tenantService.getCurrentTenant();
+        return bonLivraisonRepository.findByIdAndTenant_Id(id, tenant.getId())
+                .orElseThrow(() -> new RuntimeException("Bon de livraison non trouvé : " + id));
+    }
 
     private BonLivraisonDto toDto(BonLivraisonEntity bl) {
         UserEntity admin = bl.getTenant() != null

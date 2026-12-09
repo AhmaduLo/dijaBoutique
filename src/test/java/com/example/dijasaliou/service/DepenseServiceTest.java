@@ -106,6 +106,7 @@ class DepenseServiceTest {
     @DisplayName("obtenirDepenseParId() — retourne la dépense si trouvée")
     void obtenirDepenseParId_retourneDepense() {
         when(depenseRepository.findById("test-id-1")).thenReturn(Optional.of(depenseValide));
+        when(tenantService.getCurrentTenant()).thenReturn(tenantTest);
 
         DepenseEntity resultat = depenseService.obtenirDepenseParId("test-id-1");
 

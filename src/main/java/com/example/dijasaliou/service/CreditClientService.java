@@ -177,6 +177,9 @@ public class CreditClientService {
                 .orElseThrow(() -> new RuntimeException("Client introuvable : " + clientId));
 
         TenantEntity currentTenant = tenantService.getCurrentTenant();
+        if (client.getTenant() == null || !client.getTenant().getTenantUuid().equals(currentTenant.getTenantUuid())) {
+            throw new RuntimeException("Client introuvable : " + clientId);
+        }
         if (!vente.getTenant().getTenantUuid().equals(currentTenant.getTenantUuid())) {
             throw new RuntimeException("Accès non autorisé");
         }

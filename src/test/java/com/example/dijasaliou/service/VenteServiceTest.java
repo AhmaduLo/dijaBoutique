@@ -101,6 +101,7 @@ class VenteServiceTest {
     void obtenirVenteParId_retourneVente() {
         venteValide.setId("test-id-1");
         when(venteRepository.findById("test-id-1")).thenReturn(Optional.of(venteValide));
+        when(tenantService.getCurrentTenant()).thenReturn(tenantTest);
 
         VenteEntity resultat = venteService.obtenirVenteParId("test-id-1");
 

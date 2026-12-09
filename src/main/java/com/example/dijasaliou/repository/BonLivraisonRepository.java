@@ -16,6 +16,9 @@ public interface BonLivraisonRepository extends JpaRepository<BonLivraisonEntity
 
     List<BonLivraisonEntity> findAllByOrderByCreatedDateDesc();
 
+    /** Recherche par id restreinte à la boutique (findById n'applique pas le filtre tenant). */
+    java.util.Optional<BonLivraisonEntity> findByIdAndTenant_Id(String id, Long tenantId);
+
     List<BonLivraisonEntity> findByStatutOrderByCreatedDateDesc(BonLivraisonEntity.Statut statut);
 
     @Query(value = "SELECT COALESCE(MAX(CAST(SUBSTRING(numero_bl, LENGTH(:prefix) + 1) AS UNSIGNED)), 0) FROM bons_livraison WHERE numero_bl LIKE CONCAT(:prefix, '%')", nativeQuery = true)

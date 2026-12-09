@@ -1,5 +1,6 @@
 package com.example.dijasaliou.service;
 
+import com.example.dijasaliou.entity.TenantEntity;
 import com.example.dijasaliou.entity.UserEntity;
 import com.example.dijasaliou.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -37,6 +38,20 @@ public class UserService {
     public UserEntity obtenirUtilisateurParId(Long id) {
         return userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé avec l'ID : " + id));
+    }
+
+    /**
+     * Utilisateur de la boutique courante uniquement. À utiliser pour tout identifiant
+     * venant d'une requête HTTP : findById n'applique pas le filtre tenant, et les
+     * identifiants utilisateurs sont des nombres qui se suivent (faciles à deviner).
+     */
+    public UserEntity obtenirUtilisateurDuTenantParId(Long id) {
+        UserEntity utilisateur = obtenirUtilisateurParId(id);
+        TenantEntity tenant = tenantService.getCurrentTenant();
+        if (utilisateur.getTenant() == null || !utilisateur.getTenant().getTenantUuid().equals(tenant.getTenantUuid())) {
+            throw new RuntimeException("Utilisateur non trouvé avec l'ID : " + id);
+        }
+        return utilisateur;
     }
 
     /**

@@ -229,7 +229,7 @@ class DepenseControllerTest {
         // Arrange
         Long utilisateurId = 1L;
         List<DepenseEntity> depenses = Arrays.asList(depenseTest, depenseTest2);
-        when(userService.obtenirUtilisateurParId(utilisateurId)).thenReturn(utilisateurTest);
+        when(userService.obtenirUtilisateurDuTenantParId(utilisateurId)).thenReturn(utilisateurTest);
         when(depenseService.obtenirDepensesParUtilisateur(utilisateurTest)).thenReturn(depenses);
 
         // Act & Assert
@@ -242,7 +242,7 @@ class DepenseControllerTest {
                 .andExpect(jsonPath("$[1].id", is("test-id-2")))
                 .andExpect(jsonPath("$[1].libelle", is("Facture électricité")));
 
-        verify(userService, times(1)).obtenirUtilisateurParId(utilisateurId);
+        verify(userService, times(1)).obtenirUtilisateurDuTenantParId(utilisateurId);
         verify(depenseService, times(1)).obtenirDepensesParUtilisateur(utilisateurTest);
     }
 
@@ -251,7 +251,7 @@ class DepenseControllerTest {
     void obtenirDepensesParUtilisateur_DevraitRetournerListeVide() throws Exception {
         // Arrange
         Long utilisateurId = 1L;
-        when(userService.obtenirUtilisateurParId(utilisateurId)).thenReturn(utilisateurTest);
+        when(userService.obtenirUtilisateurDuTenantParId(utilisateurId)).thenReturn(utilisateurTest);
         when(depenseService.obtenirDepensesParUtilisateur(utilisateurTest)).thenReturn(Arrays.asList());
 
         // Act & Assert
@@ -260,7 +260,7 @@ class DepenseControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
 
-        verify(userService, times(1)).obtenirUtilisateurParId(utilisateurId);
+        verify(userService, times(1)).obtenirUtilisateurDuTenantParId(utilisateurId);
         verify(depenseService, times(1)).obtenirDepensesParUtilisateur(utilisateurTest);
     }
 

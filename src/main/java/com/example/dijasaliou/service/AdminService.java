@@ -74,11 +74,7 @@ public class AdminService {
      */
     public UserDto obtenirUtilisateurParId(Long id, String emailAdmin) {
         verifierAdmin(emailAdmin);
-
-        UserEntity utilisateur = userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé avec l'ID : " + id));
-
-        return UserDto.fromEntity(utilisateur);
+        return UserDto.fromEntity(utilisateurDuTenant(id));
     }
 
     /**
@@ -229,17 +225,31 @@ public class AdminService {
      * Modifier le rôle d'un utilisateur (USER <-> GERANT <-> ADMIN)
      */
     @Transactional
+    /** Utilisateur de la boutique courante uniquement (findById n'applique pas le filtre tenant). */
+    private UserEntity utilisateurDuTenant(Long id) {
+        UserEntity utilisateur = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé avec l'ID : " + id));
+        TenantEntity tenantActuel = tenantService.getCurrentTenant();
+        if (utilisateur.getTenant() == null || !utilisateur.getTenant().getTenantUuid().equals(tenantActuel.getTenantUuid())) {
+            throw new RuntimeException("Utilisateur non trouvé avec l'ID : " + id);
+        }
+        return utilisateur;
+    }
+
     public UserDto modifierRole(Long id, String nouveauRole, String emailAdmin) {
         verifierAdmin(emailAdmin);
 
-        UserEntity utilisateur = userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé avec l'ID : " + id));
+        UserEntity utilisateur = utilisateurDuTenant(id);
 
-        // Valider le rôle
+        // Valider le rôle : un admin de boutique ne peut attribuer que ADMIN, GERANT ou USER
+        // (jamais SUPER_ADMIN, réservé à la plateforme).
         UserEntity.Role role;
         try {
-            role = UserEntity.Role.valueOf(nouveauRole.toUpperCase());
+            role = UserEntity.Role.valueOf(nouveauRole == null ? "" : nouveauRole.toUpperCase());
         } catch (IllegalArgumentException e) {
+            role = null;
+        }
+        if (role == null || role == UserEntity.Role.SUPER_ADMIN) {
             throw new RuntimeException("Rôle invalide : " + nouveauRole + ". Valeurs acceptées : ADMIN, GERANT, USER");
         }
 

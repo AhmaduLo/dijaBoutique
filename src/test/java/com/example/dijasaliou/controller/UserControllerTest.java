@@ -156,7 +156,7 @@ class UserControllerTest {
     void obtenirParId_DevraitRetournerUtilisateur() throws Exception {
         // Arrange
         Long userId = 1L;
-        when(userService.obtenirUtilisateurParId(userId)).thenReturn(utilisateurTest1);
+        when(userService.obtenirUtilisateurDuTenantParId(userId)).thenReturn(utilisateurTest1);
 
         // Act & Assert
         mockMvc.perform(get("/utilisateurs/{id}", userId)
@@ -168,7 +168,7 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.email", is("amadou@example.com")))
                 .andExpect(jsonPath("$.role", is("USER")));
 
-        verify(userService, times(1)).obtenirUtilisateurParId(userId);
+        verify(userService, times(1)).obtenirUtilisateurDuTenantParId(userId);
     }
 
     @Test
@@ -176,7 +176,7 @@ class UserControllerTest {
     void obtenirParId_DevraitRetournerAdmin() throws Exception {
         // Arrange
         Long adminId = 3L;
-        when(userService.obtenirUtilisateurParId(adminId)).thenReturn(adminTest);
+        when(userService.obtenirUtilisateurDuTenantParId(adminId)).thenReturn(adminTest);
 
         // Act & Assert
         mockMvc.perform(get("/utilisateurs/{id}", adminId)
@@ -185,7 +185,7 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.id", is(3)))
                 .andExpect(jsonPath("$.role", is("ADMIN")));
 
-        verify(userService, times(1)).obtenirUtilisateurParId(adminId);
+        verify(userService, times(1)).obtenirUtilisateurDuTenantParId(adminId);
     }
 
     // ==================== Tests pour GET /utilisateurs/email/{email} ====================
@@ -322,7 +322,7 @@ class UserControllerTest {
     @DisplayName("GET /utilisateurs/{id} - Devrait gérer les utilisateurs avec différents rôles")
     void obtenirParId_DevraitGererDifferentsRoles() throws Exception {
         // Arrange - Tester avec un USER
-        when(userService.obtenirUtilisateurParId(1L)).thenReturn(utilisateurTest1);
+        when(userService.obtenirUtilisateurDuTenantParId(1L)).thenReturn(utilisateurTest1);
 
         // Act & Assert - USER
         mockMvc.perform(get("/utilisateurs/{id}", 1L)
@@ -331,7 +331,7 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.role", is("USER")));
 
         // Arrange - Tester avec un ADMIN
-        when(userService.obtenirUtilisateurParId(3L)).thenReturn(adminTest);
+        when(userService.obtenirUtilisateurDuTenantParId(3L)).thenReturn(adminTest);
 
         // Act & Assert - ADMIN
         mockMvc.perform(get("/utilisateurs/{id}", 3L)
@@ -339,7 +339,7 @@ class UserControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.role", is("ADMIN")));
 
-        verify(userService, times(1)).obtenirUtilisateurParId(1L);
-        verify(userService, times(1)).obtenirUtilisateurParId(3L);
+        verify(userService, times(1)).obtenirUtilisateurDuTenantParId(1L);
+        verify(userService, times(1)).obtenirUtilisateurDuTenantParId(3L);
     }
 }

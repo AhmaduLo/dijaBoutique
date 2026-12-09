@@ -384,7 +384,7 @@ class VenteControllerTest {
         PagedResponse<VenteDto> page = PagedResponse.<VenteDto>builder()
                 .content(Arrays.asList(VenteDto.fromEntity(venteTest), VenteDto.fromEntity(venteTest2)))
                 .currentPage(0).pageSize(20).totalElements(2L).totalPages(1).first(true).last(true).build();
-        when(userService.obtenirUtilisateurParId(utilisateurId)).thenReturn(utilisateurTest);
+        when(userService.obtenirUtilisateurDuTenantParId(utilisateurId)).thenReturn(utilisateurTest);
         when(venteService.obtenirVentesParUtilisateurPaginees(utilisateurTest, 0, 20, null, null, null)).thenReturn(page);
 
         // Act & Assert
@@ -397,7 +397,7 @@ class VenteControllerTest {
                 .andExpect(jsonPath("$.content[1].id", is("test-id-2")))
                 .andExpect(jsonPath("$.content[1].nomProduit", is("Bracelet en argent")));
 
-        verify(userService, times(1)).obtenirUtilisateurParId(utilisateurId);
+        verify(userService, times(1)).obtenirUtilisateurDuTenantParId(utilisateurId);
         verify(venteService, times(1)).obtenirVentesParUtilisateurPaginees(utilisateurTest, 0, 20, null, null, null);
     }
 
@@ -409,7 +409,7 @@ class VenteControllerTest {
         PagedResponse<VenteDto> pageVide = PagedResponse.<VenteDto>builder()
                 .content(Arrays.asList()).currentPage(0).pageSize(20)
                 .totalElements(0L).totalPages(0).first(true).last(true).build();
-        when(userService.obtenirUtilisateurParId(utilisateurId)).thenReturn(utilisateurTest);
+        when(userService.obtenirUtilisateurDuTenantParId(utilisateurId)).thenReturn(utilisateurTest);
         when(venteService.obtenirVentesParUtilisateurPaginees(utilisateurTest, 0, 20, null, null, null)).thenReturn(pageVide);
 
         // Act & Assert

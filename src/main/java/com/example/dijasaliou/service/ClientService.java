@@ -73,6 +73,10 @@ public class ClientService {
         ClientEntity client = clientRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Client introuvable : " + id));
         String tenantUuid = tenantService.getCurrentTenant().getTenantUuid();
+        // findById n'applique pas le filtre tenant : on vérifie la boutique explicitement
+        if (client.getTenant() == null || !tenantUuid.equals(client.getTenant().getTenantUuid())) {
+            throw new RuntimeException("Client introuvable : " + id);
+        }
         return ClientDto.fromEntity(client, countCreditsActifs(id, tenantUuid));
     }
 

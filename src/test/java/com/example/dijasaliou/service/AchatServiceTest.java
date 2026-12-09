@@ -109,9 +109,23 @@ class AchatServiceTest {
     // =========================================================
 
     @Test
+    @DisplayName("obtenirAchatParId() — refuse l'achat d'une autre boutique")
+    void obtenirAchatParId_refuseAutreBoutique() {
+        TenantEntity autre = new TenantEntity();
+        autre.setTenantUuid("uuid-autre-boutique");
+        achatValide.setTenant(autre);
+        when(achatRepository.findById("test-id-1")).thenReturn(Optional.of(achatValide));
+        when(tenantService.getCurrentTenant()).thenReturn(tenantTest);
+
+        assertThatThrownBy(() -> achatService.obtenirAchatParId("test-id-1"))
+                .isInstanceOf(SecurityException.class);
+    }
+
+    @Test
     @DisplayName("obtenirAchatParId() — retourne l'achat si trouvé")
     void obtenirAchatParId_retourneAchat() {
         when(achatRepository.findById("test-id-1")).thenReturn(Optional.of(achatValide));
+        when(tenantService.getCurrentTenant()).thenReturn(tenantTest);
 
         AchatEntity resultat = achatService.obtenirAchatParId("test-id-1");
 

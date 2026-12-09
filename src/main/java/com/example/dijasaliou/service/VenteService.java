@@ -169,8 +169,14 @@ public class VenteService {
      */
     @Transactional(readOnly = true)
     public VenteEntity obtenirVenteParId(String id) {
-        return venteRepository.findById(id)
+        VenteEntity vente = venteRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Vente non trouvée avec l'ID : " + id));
+        // findById n'applique pas le filtre tenant : on vérifie la boutique explicitement
+        if (vente.getTenant() == null
+                || !vente.getTenant().getTenantUuid().equals(tenantService.getCurrentTenant().getTenantUuid())) {
+            throw new SecurityException("Accès refusé : cette ressource ne vous appartient pas");
+        }
+        return vente;
     }
 
     /**
@@ -266,6 +272,7 @@ public class VenteService {
             ClientEntity clientPourCredit = vente.getClientRef();
             if (clientPourCredit == null && vente.getClientId() != null) {
                 clientPourCredit = clientRepository.findById(vente.getClientId())
+                        .filter(c -> c.getTenant() != null && c.getTenant().getTenantUuid().equals(tenantActuel.getTenantUuid()))
                         .orElse(null);
             }
             if (clientPourCredit == null) {
@@ -484,6 +491,7 @@ public class VenteService {
     private ClientEntity resoudreClientPourCredit(VenteEntity venteModifiee, VenteEntity venteExistante) {
         if (venteModifiee.getClientId() != null) {
             return clientRepository.findById(venteModifiee.getClientId())
+                    .filter(c -> c.getTenant() != null && c.getTenant().getTenantUuid().equals(tenantService.getCurrentTenant().getTenantUuid()))
                     .orElseThrow(() -> new IllegalArgumentException(
                             "Client introuvable : " + venteModifiee.getClientId()));
         }

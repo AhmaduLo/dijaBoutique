@@ -194,7 +194,8 @@ class BonLivraisonServiceTest {
     @Test
     @DisplayName("marquerLivre() — statut LIVRE et dateLivraisonEffective renseignée")
     void marquerLivre_statutLivreEtDateEffective() {
-        when(bonLivraisonRepository.findById("test-id-1")).thenReturn(Optional.of(blTest));
+        when(tenantService.getCurrentTenant()).thenReturn(tenantTest);
+        when(bonLivraisonRepository.findByIdAndTenant_Id(eq("test-id-1"), any())).thenReturn(Optional.of(blTest));
         when(bonLivraisonRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(userRepository.findFirstByTenantAndRole(any(), any())).thenReturn(Optional.empty());
 
@@ -208,7 +209,8 @@ class BonLivraisonServiceTest {
     @Test
     @DisplayName("marquerLivre() — lève RuntimeException si BL non trouvé")
     void marquerLivre_leveExceptionSiAbsent() {
-        when(bonLivraisonRepository.findById("99")).thenReturn(Optional.empty());
+        when(tenantService.getCurrentTenant()).thenReturn(tenantTest);
+        when(bonLivraisonRepository.findByIdAndTenant_Id(eq("99"), any())).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> bonLivraisonService.marquerLivre("99"))
                 .isInstanceOf(RuntimeException.class)
@@ -222,7 +224,8 @@ class BonLivraisonServiceTest {
     @Test
     @DisplayName("annuler() — statut ANNULE")
     void annuler_statutAnnule() {
-        when(bonLivraisonRepository.findById("test-id-1")).thenReturn(Optional.of(blTest));
+        when(tenantService.getCurrentTenant()).thenReturn(tenantTest);
+        when(bonLivraisonRepository.findByIdAndTenant_Id(eq("test-id-1"), any())).thenReturn(Optional.of(blTest));
         when(bonLivraisonRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(userRepository.findFirstByTenantAndRole(any(), any())).thenReturn(Optional.empty());
 
@@ -235,7 +238,8 @@ class BonLivraisonServiceTest {
     @Test
     @DisplayName("annuler() — lève RuntimeException si BL non trouvé")
     void annuler_leveExceptionSiAbsent() {
-        when(bonLivraisonRepository.findById("99")).thenReturn(Optional.empty());
+        when(tenantService.getCurrentTenant()).thenReturn(tenantTest);
+        when(bonLivraisonRepository.findByIdAndTenant_Id(eq("99"), any())).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> bonLivraisonService.annuler("99"))
                 .isInstanceOf(RuntimeException.class)
@@ -249,7 +253,8 @@ class BonLivraisonServiceTest {
     @Test
     @DisplayName("supprimer() — appelle delete sur le repository")
     void supprimer_appelleDelete() {
-        when(bonLivraisonRepository.findById("test-id-1")).thenReturn(Optional.of(blTest));
+        when(tenantService.getCurrentTenant()).thenReturn(tenantTest);
+        when(bonLivraisonRepository.findByIdAndTenant_Id(eq("test-id-1"), any())).thenReturn(Optional.of(blTest));
 
         bonLivraisonService.supprimer("test-id-1");
 
@@ -259,7 +264,8 @@ class BonLivraisonServiceTest {
     @Test
     @DisplayName("supprimer() — lève RuntimeException si BL non trouvé")
     void supprimer_leveExceptionSiAbsent() {
-        when(bonLivraisonRepository.findById("99")).thenReturn(Optional.empty());
+        when(tenantService.getCurrentTenant()).thenReturn(tenantTest);
+        when(bonLivraisonRepository.findByIdAndTenant_Id(eq("99"), any())).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> bonLivraisonService.supprimer("99"))
                 .isInstanceOf(RuntimeException.class)
@@ -274,7 +280,8 @@ class BonLivraisonServiceTest {
     @Test
     @DisplayName("getParId() — retourne le DTO si BL trouvé")
     void getParId_retourneDtoSiTrouvé() {
-        when(bonLivraisonRepository.findById("test-id-1")).thenReturn(Optional.of(blTest));
+        when(tenantService.getCurrentTenant()).thenReturn(tenantTest);
+        when(bonLivraisonRepository.findByIdAndTenant_Id(eq("test-id-1"), any())).thenReturn(Optional.of(blTest));
         when(userRepository.findFirstByTenantAndRole(any(), any())).thenReturn(Optional.empty());
 
         BonLivraisonDto dto = bonLivraisonService.getParId("test-id-1");
@@ -286,7 +293,8 @@ class BonLivraisonServiceTest {
     @Test
     @DisplayName("getParId() — lève RuntimeException si BL non trouvé")
     void getParId_leveExceptionSiAbsent() {
-        when(bonLivraisonRepository.findById("55")).thenReturn(Optional.empty());
+        when(tenantService.getCurrentTenant()).thenReturn(tenantTest);
+        when(bonLivraisonRepository.findByIdAndTenant_Id(eq("55"), any())).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> bonLivraisonService.getParId("55"))
                 .isInstanceOf(RuntimeException.class)
@@ -354,5 +362,17 @@ class BonLivraisonServiceTest {
         request.setAdresseLivraison(adresse);
         request.setLignes(List.of(ligne));
         return request;
+    }
+
+    @Test
+    @DisplayName("getParId() — un BL d'une autre boutique est introuvable")
+    void getParId_blAutreBoutique_introuvable() {
+        when(tenantService.getCurrentTenant()).thenReturn(tenantTest);
+        when(bonLivraisonRepository.findByIdAndTenant_Id(eq("bl-autre-boutique"), any())).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> bonLivraisonService.getParId("bl-autre-boutique"))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("non trouvé");
+        verify(bonLivraisonRepository, never()).findById(any());
     }
 }

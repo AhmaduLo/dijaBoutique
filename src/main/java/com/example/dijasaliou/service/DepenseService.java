@@ -82,8 +82,14 @@ public class DepenseService {
      */
     @Transactional(readOnly = true)
     public DepenseEntity obtenirDepenseParId(String id) {
-        return depenseRepository.findById(id)
+        DepenseEntity depense = depenseRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Dépense non trouvée avec l'ID : " + id));
+        // findById n'applique pas le filtre tenant : on vérifie la boutique explicitement
+        if (depense.getTenant() == null
+                || !depense.getTenant().getTenantUuid().equals(tenantService.getCurrentTenant().getTenantUuid())) {
+            throw new SecurityException("Accès refusé : cette ressource ne vous appartient pas");
+        }
+        return depense;
     }
 
     /**

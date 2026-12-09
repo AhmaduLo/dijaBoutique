@@ -187,6 +187,7 @@ class AdminServiceTest {
     void modifierRole_succes() {
         when(userRepository.findByEmailAndDeletedFalse("admin@example.com")).thenReturn(Optional.of(admin));
         when(userRepository.findById(2L)).thenReturn(Optional.of(user));
+        when(tenantService.getCurrentTenant()).thenReturn(tenantTest);
         when(userRepository.save(any())).thenReturn(user);
 
         UserDto resultat = adminService.modifierRole(2L, "ADMIN", "admin@example.com");
@@ -200,6 +201,7 @@ class AdminServiceTest {
     void modifierRole_leveExceptionRoleInvalide() {
         when(userRepository.findByEmailAndDeletedFalse("admin@example.com")).thenReturn(Optional.of(admin));
         when(userRepository.findById(2L)).thenReturn(Optional.of(user));
+        when(tenantService.getCurrentTenant()).thenReturn(tenantTest);
 
         assertThatThrownBy(() -> adminService.modifierRole(2L, "INVALID_ROLE", "admin@example.com"))
                 .isInstanceOf(RuntimeException.class)
@@ -219,6 +221,7 @@ class AdminServiceTest {
     void obtenirUtilisateurParId_retourneUser() {
         when(userRepository.findByEmailAndDeletedFalse("admin@example.com")).thenReturn(Optional.of(admin));
         when(userRepository.findById(2L)).thenReturn(Optional.of(user));
+        when(tenantService.getCurrentTenant()).thenReturn(tenantTest);
 
         var resultat = adminService.obtenirUtilisateurParId(2L, "admin@example.com");
 
@@ -250,5 +253,35 @@ class AdminServiceTest {
 
         assertThat(stats).containsKeys("nombreTotal", "nombreAdmins", "nombreUsers");
         assertThat(stats.get("nombreTotal")).isEqualTo(2L);
+    }
+
+    @Test
+    @DisplayName("modifierRole() — refuse d'attribuer SUPER_ADMIN")
+    void modifierRole_refuseSuperAdmin() {
+        when(userRepository.findByEmailAndDeletedFalse("admin@example.com")).thenReturn(Optional.of(admin));
+        when(userRepository.findById(2L)).thenReturn(Optional.of(user));
+        when(tenantService.getCurrentTenant()).thenReturn(tenantTest);
+
+        assertThatThrownBy(() -> adminService.modifierRole(2L, "SUPER_ADMIN", "admin@example.com"))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("Rôle invalide");
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("modifierRole() — refuse un utilisateur d'une autre boutique")
+    void modifierRole_refuseAutreBoutique() {
+        TenantEntity autre = new TenantEntity();
+        autre.setTenantUuid("uuid-autre-boutique");
+        UserEntity etranger = UserEntity.builder().email("x@autre.com").nom("X").prenom("Y")
+                .role(UserEntity.Role.ADMIN).tenant(autre).build();
+        when(userRepository.findByEmailAndDeletedFalse("admin@example.com")).thenReturn(Optional.of(admin));
+        when(userRepository.findById(99L)).thenReturn(Optional.of(etranger));
+        when(tenantService.getCurrentTenant()).thenReturn(tenantTest);
+
+        assertThatThrownBy(() -> adminService.modifierRole(99L, "USER", "admin@example.com"))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("non trouvé");
+        verify(userRepository, never()).save(any());
     }
 }
