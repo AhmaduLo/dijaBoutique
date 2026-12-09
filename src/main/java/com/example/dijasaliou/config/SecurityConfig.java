@@ -151,6 +151,7 @@ public class SecurityConfig {
                         .requestMatchers("/stock/**").hasAnyAuthority("USER", "GERANT", "ADMIN")
                         .requestMatchers("/api/stock/**").hasAnyAuthority("USER", "GERANT", "ADMIN")
                         .requestMatchers("/bons-de-livraison/**").hasAnyAuthority("USER", "GERANT", "ADMIN")
+                        .requestMatchers("/devis/**").hasAnyAuthority("USER", "GERANT", "ADMIN")
 
                         // Routes clients et crédits (plan Entreprise)
                         .requestMatchers(HttpMethod.GET, "/clients/**").hasAnyAuthority("USER", "GERANT", "ADMIN")

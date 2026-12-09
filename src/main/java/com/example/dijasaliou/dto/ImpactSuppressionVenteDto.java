@@ -52,6 +52,12 @@ public class ImpactSuppressionVenteDto {
      */
     private java.math.BigDecimal impactPertes;
 
+    /** Numéro du devis dont provient la vente (null si la vente ne vient pas d'un devis). */
+    private String devisNumero;
+
+    /** true si c'est la dernière vente du devis : il repassera en ACCEPTE après suppression. */
+    private boolean devisRepasseAccepte;
+
     /** Détail des paiements à annuler. */
     @Builder.Default
     private List<PaiementAAnnuler> paiementsAAnnuler = java.util.Collections.emptyList();

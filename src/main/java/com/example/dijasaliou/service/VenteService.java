@@ -6,6 +6,7 @@ import com.example.dijasaliou.dto.PagedResponse;
 import com.example.dijasaliou.dto.StockDto;
 import com.example.dijasaliou.dto.VenteDto;
 import com.example.dijasaliou.entity.ClientEntity;
+import com.example.dijasaliou.entity.DevisEntity;
 import com.example.dijasaliou.entity.CreditClientEntity;
 import com.example.dijasaliou.entity.CreditClientEntity.StatutCredit;
 import com.example.dijasaliou.entity.PaiementCreditEntity;
@@ -14,6 +15,7 @@ import com.example.dijasaliou.entity.UserEntity;
 import com.example.dijasaliou.entity.UserNotificationType;
 import com.example.dijasaliou.entity.VenteEntity;
 import com.example.dijasaliou.repository.ClientRepository;
+import com.example.dijasaliou.repository.DevisRepository;
 import com.example.dijasaliou.repository.CreditClientRepository;
 import com.example.dijasaliou.repository.PaiementCreditRepository;
 import com.example.dijasaliou.repository.UserRepository;
@@ -59,6 +61,7 @@ public class VenteService {
     private final UserPushNotificationService userPushService;
     private final UserNotificationPreferenceService prefService;
     private final UserRepository userRepository;
+    private final DevisRepository devisRepository;
 
     public VenteService(VenteRepository venteRepository,
                         @Lazy StockService stockService,
@@ -73,7 +76,8 @@ public class VenteService {
                         VenteLotConsommationRepository consommationRepository,
                         UserPushNotificationService userPushService,
                         UserNotificationPreferenceService prefService,
-                        UserRepository userRepository) {
+                        UserRepository userRepository,
+                        DevisRepository devisRepository) {
         this.venteRepository = venteRepository;
         this.stockService = stockService;
         this.tenantService = tenantService;
@@ -88,6 +92,7 @@ public class VenteService {
         this.userPushService = userPushService;
         this.prefService = prefService;
         this.userRepository = userRepository;
+        this.devisRepository = devisRepository;
     }
 
     /**
@@ -510,6 +515,11 @@ public class VenteService {
             throw new SecurityException("Accès refusé");
         }
 
+        DevisEntity devisOrigine = vente.getGroupeVenteId() == null ? null
+                : devisRepository.findFirstByGroupeVenteIdAndTenant_Id(vente.getGroupeVenteId(), tenant.getId())
+                        .filter(d -> d.getStatut() == DevisEntity.Statut.CONVERTI)
+                        .orElse(null);
+
         boolean estCredit = vente.getModePaiement() == VenteEntity.ModePaiementVente.CREDIT;
         boolean estSortie = vente.getTypeSortie() != null;
         String creditStatut = null;
@@ -605,6 +615,9 @@ public class VenteService {
                 .paiementsAAnnuler(paiementsAAnnuler)
                 .totalParMode(totalParMode)
                 .impactCaParMois(impactCaParMois)
+                .devisNumero(devisOrigine != null ? devisOrigine.getNumeroDevis() : null)
+                .devisRepasseAccepte(devisOrigine != null && vente.getGroupeVenteId() != null
+                        && venteRepository.countByGroupeVenteId(vente.getGroupeVenteId()) <= 1)
                 .build();
     }
 
@@ -647,6 +660,7 @@ public class VenteService {
         // 3. Supprimer la vente
         venteRepository.deleteById(id);
         stockService.invalidateStockCache(tenant.getTenantUuid());
+        rouvrirDevisSiPanierVide(vente.getGroupeVenteId(), tenant);
 
         log.info("[CASCADE] Vente {} supprimée avec succès (cascade complète)", id);
     }
@@ -689,6 +703,28 @@ public class VenteService {
 
         venteRepository.deleteById(id);
         stockService.invalidateStockCache(tenantActuel.getTenantUuid());
+        rouvrirDevisSiPanierVide(venteExistante.getGroupeVenteId(), tenantActuel);
+    }
+
+    /**
+     * Si la vente supprimée venait d'un devis converti et que c'était la dernière vente
+     * de ce panier, le devis repasse en ACCEPTE (reconvertible) avec la date d'annulation.
+     * Tant qu'il reste au moins une vente du panier, le devis reste CONVERTI.
+     */
+    private void rouvrirDevisSiPanierVide(String groupeVenteId, TenantEntity tenant) {
+        if (groupeVenteId == null) return;
+        venteRepository.flush();
+        if (venteRepository.countByGroupeVenteId(groupeVenteId) > 0) return;
+        devisRepository.findFirstByGroupeVenteIdAndTenant_Id(groupeVenteId, tenant.getId())
+                .filter(d -> d.getStatut() == DevisEntity.Statut.CONVERTI)
+                .ifPresent(d -> {
+                    d.setStatut(DevisEntity.Statut.ACCEPTE);
+                    d.setDateConversion(null);
+                    d.setGroupeVenteId(null);
+                    d.setVenteAnnuleeLe(LocalDateTime.now());
+                    devisRepository.save(d);
+                    log.info("[DEVIS] {} repasse en ACCEPTE : ses ventes ont été supprimées", d.getNumeroDevis());
+                });
     }
 
     /**

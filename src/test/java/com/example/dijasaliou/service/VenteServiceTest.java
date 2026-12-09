@@ -45,6 +45,7 @@ class VenteServiceTest {
     @Mock private ClientRepository clientRepository;
     @Mock private CreditClientRepository creditClientRepository;
     @Mock private PaiementCreditRepository paiementCreditRepository;
+    @Mock private com.example.dijasaliou.repository.DevisRepository devisRepository;
 
     @InjectMocks
     private VenteService venteService;

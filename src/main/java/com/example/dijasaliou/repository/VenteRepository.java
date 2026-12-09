@@ -54,6 +54,9 @@ public interface VenteRepository extends JpaRepository<VenteEntity, String> {
     // Recherche par utilisateur
     List<VenteEntity> findByUtilisateur(UserEntity utilisateur);
 
+    /** Nombre de ventes d'un même panier (utilisé pour rouvrir un devis quand son panier est vidé). */
+    long countByGroupeVenteId(String groupeVenteId);
+
     // Recherche par date
     List<VenteEntity> findByDateVente(LocalDateTime date);
 
