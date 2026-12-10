@@ -28,7 +28,7 @@ public class TenantService {
     /** Codes des modèles de facture proposés dans Paramètres → Mes factures. */
     public static final java.util.Set<String> MODELES_FACTURE = java.util.Set.of(
             "CLASSIQUE", "MODERNE", "MINIMALISTE", "ENTETE", "CARNET",
-            "WORD", "CACHET", "DETAILLE", "EXCEL", "TICKET");
+            "WORD", "CACHET", "DETAILLE", "EXCEL");
 
     private final TenantRepository tenantRepository;
     private final UserRepository userRepository;
