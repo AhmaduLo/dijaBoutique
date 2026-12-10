@@ -3,7 +3,9 @@ package com.example.dijasaliou.repository;
 import com.example.dijasaliou.entity.TenantEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -153,4 +155,9 @@ public interface TenantRepository extends JpaRepository<TenantEntity, Long> {
            "AND u.role = com.example.dijasaliou.entity.UserEntity.Role.ADMIN " +
            "AND u.emailVerifie = true")
     List<Long> findTenantIdsWithVerifiedEmail();
+
+    /** Boutique verrouillée en écriture : le compteur de factures ne donne jamais deux fois le même numéro. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM TenantEntity t WHERE t.id = :id")
+    Optional<TenantEntity> findByIdPourMiseAJour(@Param("id") Long id);
 }

@@ -44,6 +44,17 @@ public class TenantService {
      * @return TenantEntity du tenant actuel
      * @throws IllegalStateException si aucun tenant n'est défini
      */
+    /**
+     * Boutique courante verrouillée en écriture jusqu'à la fin de la transaction
+     * (sert au compteur de factures : deux appareils ne reçoivent jamais le même numéro).
+     */
+    @Transactional
+    public TenantEntity verrouillerBoutiqueCourante() {
+        Long id = getCurrentTenant().getId();
+        return tenantRepository.findByIdPourMiseAJour(id)
+                .orElseThrow(() -> new IllegalStateException("Tenant introuvable"));
+    }
+
     public TenantEntity getCurrentTenant() {
         String tenantId = TenantContext.getCurrentTenant();
 

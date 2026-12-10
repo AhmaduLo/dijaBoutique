@@ -172,6 +172,10 @@ public class TenantEntity {
     @Builder.Default
     private Boolean essaiUtilise = false;
 
+    /** Dernier numéro de facture attribué (null → pas encore initialisé). */
+    @Column(name = "compteur_facture")
+    private Long compteurFacture;
+
     @Column(name = "date_expiration")
     private LocalDateTime dateExpiration;
 

@@ -642,4 +642,86 @@ class VenteServiceTest {
         autre.setTenantUuid("uuid-autre-tenant");
         return autre;
     }
+
+    // =========================================================
+    // attribuerNumeroFacture — une vente garde toujours le même numéro
+    // =========================================================
+
+    private VenteEntity venteDe(String id, TenantEntity t, String numero) {
+        VenteEntity v = VenteEntity.builder().id(id).nomProduit("P").quantite(1.0)
+                .prixUnitaire(BigDecimal.TEN).prixTotal(BigDecimal.TEN).tenant(t).build();
+        v.setNumeroFacture(numero);
+        return v;
+    }
+
+    @Test
+    @DisplayName("attribuerNumeroFacture() — première impression : nouveau numéro pour tous les articles")
+    void attribuerNumeroFacture_premiereFois() {
+        tenantTest.setId(1L);
+        tenantTest.setCompteurFacture(41L);
+        VenteEntity a = venteDe("a", tenantTest, null);
+        VenteEntity b = venteDe("b", tenantTest, null);
+        when(tenantService.verrouillerBoutiqueCourante()).thenReturn(tenantTest);
+        when(venteRepository.findAllById(List.of("a", "b"))).thenReturn(List.of(a, b));
+
+        String numero = venteService.attribuerNumeroFacture(List.of("a", "b"));
+
+        assertThat(numero).isEqualTo("FAC-042");
+        assertThat(a.getNumeroFacture()).isEqualTo("FAC-042");
+        assertThat(b.getNumeroFacture()).isEqualTo("FAC-042");
+        assertThat(tenantTest.getCompteurFacture()).isEqualTo(42L);
+    }
+
+    @Test
+    @DisplayName("attribuerNumeroFacture() — réimpression : même numéro, compteur inchangé")
+    void attribuerNumeroFacture_reimpression() {
+        tenantTest.setId(1L);
+        tenantTest.setCompteurFacture(50L);
+        VenteEntity a = venteDe("a", tenantTest, "FAC-013");
+        VenteEntity b = venteDe("b", tenantTest, null); // article ajouté au groupe après coup
+        when(tenantService.verrouillerBoutiqueCourante()).thenReturn(tenantTest);
+        when(venteRepository.findAllById(List.of("a", "b"))).thenReturn(List.of(a, b));
+
+        assertThat(venteService.attribuerNumeroFacture(List.of("a", "b"))).isEqualTo("FAC-013");
+        assertThat(b.getNumeroFacture()).isEqualTo("FAC-013");
+        assertThat(tenantTest.getCompteurFacture()).isEqualTo(50L);
+    }
+
+    @Test
+    @DisplayName("attribuerNumeroFacture() — compteur pas encore initialisé : part du nombre de ventes")
+    void attribuerNumeroFacture_initialisationCompteur() {
+        tenantTest.setId(1L);
+        VenteEntity a = venteDe("a", tenantTest, null);
+        when(tenantService.verrouillerBoutiqueCourante()).thenReturn(tenantTest);
+        when(venteRepository.findAllById(List.of("a"))).thenReturn(List.of(a));
+        when(venteRepository.countByTenantUuid("uuid-tenant-test")).thenReturn(12L);
+
+        assertThat(venteService.attribuerNumeroFacture(List.of("a"))).isEqualTo("FAC-013");
+        assertThat(tenantTest.getCompteurFacture()).isEqualTo(13L);
+    }
+
+    @Test
+    @DisplayName("attribuerNumeroFacture() — vente d'une autre boutique : refusé")
+    void attribuerNumeroFacture_autreBoutique() {
+        tenantTest.setId(1L);
+        TenantEntity autre = new TenantEntity();
+        autre.setId(2L);
+        when(tenantService.verrouillerBoutiqueCourante()).thenReturn(tenantTest);
+        when(venteRepository.findAllById(List.of("x"))).thenReturn(List.of(venteDe("x", autre, "FAC-001")));
+
+        assertThatThrownBy(() -> venteService.attribuerNumeroFacture(List.of("x")))
+                .isInstanceOf(SecurityException.class);
+        verify(venteRepository, never()).saveAll(any());
+    }
+
+    @Test
+    @DisplayName("attribuerNumeroFacture() — vente inexistante ou liste vide : refusé")
+    void attribuerNumeroFacture_invalide() {
+        assertThatThrownBy(() -> venteService.attribuerNumeroFacture(List.of()))
+                .isInstanceOf(IllegalArgumentException.class);
+        when(tenantService.verrouillerBoutiqueCourante()).thenReturn(tenantTest);
+        when(venteRepository.findAllById(List.of("inconnue"))).thenReturn(List.of());
+        assertThatThrownBy(() -> venteService.attribuerNumeroFacture(List.of("inconnue")))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

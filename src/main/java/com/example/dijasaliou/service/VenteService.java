@@ -1186,16 +1186,71 @@ public class VenteService {
         return result;
     }
 
+    /** Format des numéros de facture : FAC-001, FAC-002, … */
+    static String formaterNumeroFacture(long n) {
+        return String.format("FAC-%03d", n);
+    }
+
     /**
-     * Retourne le prochain numéro de ticket/facture pour le tenant courant.
-     * Format : FAC-001, FAC-002, ...
-     * Basé sur le nombre de ventes existantes en base → jamais de doublon entre appareils.
+     * Aperçu du prochain numéro (sans le réserver). Les factures utilisent
+     * {@link #attribuerNumeroFacture(List)}, qui fixe le numéro sur la vente.
      */
     @Transactional(readOnly = true)
     public String getProchainNumeroFacture() {
-        String tenantUuid = tenantService.getCurrentTenant().getTenantUuid();
-        long count = venteRepository.countByTenantUuid(tenantUuid);
-        return String.format("FAC-%03d", count + 1);
+        TenantEntity tenant = tenantService.getCurrentTenant();
+        long dernier = tenant.getCompteurFacture() != null
+                ? tenant.getCompteurFacture()
+                : venteRepository.countByTenantUuid(tenant.getTenantUuid());
+        return formaterNumeroFacture(dernier + 1);
+    }
+
+    /**
+     * Numéro de facture d'une vente (tous les articles d'un même panier).
+     * Attribué à la première impression puis toujours réutilisé : réimprimer la
+     * facture ou le ticket d'une vente donne le même numéro.
+     */
+    @Transactional
+    public String attribuerNumeroFacture(List<String> venteIds) {
+        if (venteIds == null || venteIds.isEmpty() || venteIds.size() > 500) {
+            throw new IllegalArgumentException("Liste de ventes invalide");
+        }
+        // Verrou d'abord : deux appareils qui impriment en même temps sont servis l'un après l'autre
+        TenantEntity tenant = tenantService.verrouillerBoutiqueCourante();
+
+        List<String> ids = venteIds.stream().distinct().toList();
+        List<VenteEntity> ventes = venteRepository.findAllById(ids);
+        if (ventes.size() != ids.size()) {
+            throw new IllegalArgumentException("Vente introuvable");
+        }
+        // findAllById n'applique pas le filtre tenant : on vérifie la boutique explicitement
+        for (VenteEntity v : ventes) {
+            if (v.getTenant() == null || !tenant.getId().equals(v.getTenant().getId())) {
+                throw new SecurityException("Accès refusé : cette ressource ne vous appartient pas");
+            }
+        }
+
+        String numero = ventes.stream()
+                .map(VenteEntity::getNumeroFacture)
+                .filter(n -> n != null && !n.isBlank())
+                .sorted()
+                .findFirst()
+                .orElse(null);
+
+        if (numero == null) {
+            long dernier = tenant.getCompteurFacture() != null
+                    ? tenant.getCompteurFacture()
+                    : venteRepository.countByTenantUuid(tenant.getTenantUuid());
+            tenant.setCompteurFacture(dernier + 1);
+            numero = formaterNumeroFacture(dernier + 1);
+        }
+
+        for (VenteEntity v : ventes) {
+            if (!numero.equals(v.getNumeroFacture())) {
+                v.setNumeroFacture(numero);
+            }
+        }
+        venteRepository.saveAll(ventes);
+        return numero;
     }
 
     /**

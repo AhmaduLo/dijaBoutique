@@ -147,6 +147,18 @@ public class VenteController {
     }
 
     /**
+     * POST /api/ventes/numero-facture   body : { "venteIds": ["…", "…"] }
+     * Numéro de facture d'une vente (tous ses articles) : attribué la première fois,
+     * puis toujours le même à chaque réimpression de la facture ou du ticket.
+     */
+    @PostMapping("/numero-facture")
+    @PreAuthorize("hasAnyAuthority('USER', 'GERANT', 'ADMIN')")
+    public ResponseEntity<Map<String, String>> numeroFactureDeVente(@RequestBody Map<String, List<String>> body) {
+        String numero = venteService.attribuerNumeroFacture(body == null ? null : body.get("venteIds"));
+        return ResponseEntity.ok(Map.of("numero", numero));
+    }
+
+    /**
      * DELETE /api/ventes/{id}[?cascade=true]
      *
      * Sans cascade (par défaut) : suppression "safe" — bloque si crédit non soldé

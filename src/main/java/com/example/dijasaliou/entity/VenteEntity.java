@@ -182,6 +182,13 @@ public class VenteEntity  extends BaseEntity{
     @Column(name = "groupe_vente_id", length = 36)
     private String groupeVenteId;
 
+    /**
+     * Numéro de facture/ticket attribué à la première impression, puis réutilisé :
+     * une même vente garde toujours le même numéro. Partagé par tous les articles du groupe.
+     */
+    @Column(name = "numero_facture", length = 30)
+    private String numeroFacture;
+
     // ─────────────────────────────────────────────────────────────────────────
     // SORTIE HORS VENTE — perte, vol, casse, don, etc.
     // Quand typeSortie != null, la ligne n'est PAS une vente commerciale :
