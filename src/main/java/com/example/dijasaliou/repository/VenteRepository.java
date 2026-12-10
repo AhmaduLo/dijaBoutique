@@ -281,6 +281,8 @@ public interface VenteRepository extends JpaRepository<VenteEntity, String> {
     @Query("SELECT COUNT(v) FROM VenteEntity v WHERE v.tenant.tenantUuid = :tenantUuid")
     long countByTenantUuid(@Param("tenantUuid") String tenantUuid);
 
+    boolean existsBySignatureClientId(String signatureClientId);
+
     @Query("SELECT COUNT(v) FROM VenteEntity v WHERE v.tenant.id = :tenantId")
     long countByTenantId(@Param("tenantId") Long tenantId);
 

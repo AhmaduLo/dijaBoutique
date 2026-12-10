@@ -31,6 +31,8 @@ public class DevisDto {
     private String groupeVenteId;
     private LocalDateTime venteAnnuleeLe;
     private String creePar;
+    /** Le client a signé le devis (bon pour accord). L'image se lit via GET /devis/{id}/signature. */
+    private Boolean signe;
 
     // Client
     private String clientNom;
@@ -118,6 +120,7 @@ public class DevisDto {
                 .groupeVenteId(d.getGroupeVenteId())
                 .venteAnnuleeLe(d.getVenteAnnuleeLe())
                 .creePar(d.getCreePar())
+                .signe(d.getSignatureClientId() != null)
                 .clientNom(d.getClientNom())
                 .clientId(d.getClientId())
                 .telephoneClient(d.getTelephoneClient())

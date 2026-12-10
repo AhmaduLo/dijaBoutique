@@ -122,6 +122,7 @@ public class SecurityConfig {
                         // Routes spéciales accessibles à TOUS les utilisateurs authentifiés
                         .requestMatchers("/achats/produits-pour-vente").authenticated()
                         .requestMatchers(HttpMethod.GET, "/tenant/info").authenticated() // Info entreprise pour factures (lecture)
+                        .requestMatchers(HttpMethod.GET, "/tenant/signature").authenticated() // Signature de la boutique imprimée sur les factures
                         .requestMatchers("/contact").authenticated() // Formulaire de contact
                         .requestMatchers("/config/**").authenticated() // Config publique (WhatsApp support, etc.)
                         .requestMatchers("/categories-reference").authenticated() // Liste catégories pour menu déroulant

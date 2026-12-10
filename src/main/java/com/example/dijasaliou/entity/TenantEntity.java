@@ -176,6 +176,10 @@ public class TenantEntity {
     @Column(name = "compteur_facture")
     private Long compteurFacture;
 
+    /** Signature de la boutique imprimée sur ses factures et devis (voir SignatureEntity). */
+    @Column(name = "signature_facture_id", length = 36)
+    private String signatureFactureId;
+
     @Column(name = "date_expiration")
     private LocalDateTime dateExpiration;
 

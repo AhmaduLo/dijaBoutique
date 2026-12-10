@@ -189,6 +189,10 @@ public class VenteEntity  extends BaseEntity{
     @Column(name = "numero_facture", length = 30)
     private String numeroFacture;
 
+    /** Signature du client sur cette vente (voir SignatureEntity), partagée par les articles du panier. */
+    @Column(name = "signature_client_id", length = 36)
+    private String signatureClientId;
+
     // ─────────────────────────────────────────────────────────────────────────
     // SORTIE HORS VENTE — perte, vol, casse, don, etc.
     // Quand typeSortie != null, la ligne n'est PAS une vente commerciale :

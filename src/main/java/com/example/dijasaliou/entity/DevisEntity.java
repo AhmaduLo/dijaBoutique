@@ -119,6 +119,10 @@ public class DevisEntity extends BaseEntity {
     @Column(name = "groupe_vente_id", length = 36)
     private String groupeVenteId;
 
+    /** Signature du client « bon pour accord » (voir SignatureEntity). */
+    @Column(name = "signature_client_id", length = 36)
+    private String signatureClientId;
+
     /**
      * Renseigné quand les ventes issues de la conversion ont toutes été supprimées :
      * le devis repasse alors en ACCEPTE (reconvertible) et garde cette trace.
