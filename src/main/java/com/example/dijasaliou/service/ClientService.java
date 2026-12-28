@@ -52,12 +52,20 @@ public class ClientService {
         return PagedResponse.from(dtoPage);
     }
 
+    /**
+     * Crée un client, ou renvoie sa fiche s'il existe déjà dans la boutique : un nom tapé
+     * à la main lors d'une vente ne doit pas créer une nouvelle fiche à chaque fois.
+     */
     @Transactional
     public ClientDto creerClient(String nom, String telephone) {
         if (nom == null || nom.isBlank()) {
             throw new IllegalArgumentException("Le nom du client est obligatoire");
         }
         TenantEntity tenant = tenantService.getCurrentTenant();
+        ClientEntity existant = trouverFicheExistante(nom.trim(), telephone, tenant.getTenantUuid());
+        if (existant != null) {
+            return ClientDto.fromEntity(existant, countCreditsActifs(existant.getId(), tenant.getTenantUuid()));
+        }
         ClientEntity client = ClientEntity.builder()
                 .nom(nom.trim())
                 .telephone(telephone != null ? telephone.trim() : null)
@@ -66,6 +74,29 @@ public class ClientService {
         ClientEntity saved = clientRepository.save(client);
         log.info("Client créé : {} (tenant: {})", saved.getNom(), tenant.getTenantUuid());
         return ClientDto.fromEntity(saved, 0L);
+    }
+
+    /**
+     * Même nom et même téléphone : c'est le même client. Sans téléphone saisi, le nom ne
+     * suffit que si toutes les fiches à ce nom ont le même numéro (sinon : homonymes).
+     */
+    private ClientEntity trouverFicheExistante(String nom, String telephone, String tenantUuid) {
+        List<ClientEntity> memeNom = clientRepository.findByNomExact(nom, tenantUuid);
+        String numero = normaliserTelephone(telephone);
+        if (numero.isEmpty()) {
+            long numerosDifferents = memeNom.stream()
+                    .map(c -> normaliserTelephone(c.getTelephone())).distinct().count();
+            return numerosDifferents == 1 ? memeNom.get(0) : null;
+        }
+        return memeNom.stream()
+                .filter(c -> numero.equals(normaliserTelephone(c.getTelephone())))
+                .findFirst().orElse(null);
+    }
+
+    /** 9 derniers chiffres : "+221 77 112 23 34" et "771122334" sont le même numéro. */
+    private static String normaliserTelephone(String telephone) {
+        String chiffres = telephone == null ? "" : telephone.replaceAll("\\D", "");
+        return chiffres.substring(Math.max(0, chiffres.length() - 9));
     }
 
     @Transactional(readOnly = true)

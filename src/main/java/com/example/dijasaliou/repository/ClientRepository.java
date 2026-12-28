@@ -28,5 +28,10 @@ public interface ClientRepository extends JpaRepository<ClientEntity, String> {
     @Query("SELECT c FROM ClientEntity c WHERE c.detteTotale > 0 AND c.tenant.tenantUuid = :tenantUuid ORDER BY c.detteTotale DESC")
     List<ClientEntity> findClientsAvecDette(@Param("tenantUuid") String tenantUuid);
 
+    /** Fiches portant exactement ce nom (majuscules ignorées) dans la boutique, la plus endettée d'abord. */
+    @Query("SELECT c FROM ClientEntity c WHERE LOWER(c.nom) = LOWER(:nom) " +
+           "AND c.tenant.tenantUuid = :tenantUuid ORDER BY c.detteTotale DESC, c.id ASC")
+    List<ClientEntity> findByNomExact(@Param("nom") String nom, @Param("tenantUuid") String tenantUuid);
+
     boolean existsByTelephone(String telephone);
 }

@@ -252,4 +252,18 @@ class ClientRepositoryTest {
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getNom()).isEqualTo("Client Tenant Principal");
     }
+
+    @Test
+    @DisplayName("findByNomExact — nom exact sans tenir compte des majuscules, dans la boutique seulement")
+    void findByNomExact_NomExactDansLaBoutique() {
+        entityManager.persistAndFlush(ClientEntity.builder().nom("Awa Fall").tenant(tenant).build());
+        entityManager.persistAndFlush(ClientEntity.builder().nom("Awa Fall Diop").tenant(tenant).build());
+        entityManager.persistAndFlush(ClientEntity.builder().nom("Awa Fall").tenant(autreTenant).build());
+
+        List<ClientEntity> result = clientRepository.findByNomExact("awa fall", "client-tenant-001");
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).getNom()).isEqualTo("Awa Fall");
+        assertThat(result.get(0).getTenant().getTenantUuid()).isEqualTo("client-tenant-001");
+    }
 }
