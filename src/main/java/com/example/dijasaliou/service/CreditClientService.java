@@ -578,6 +578,39 @@ public class CreditClientService {
     }
 
     /**
+     * Le client d'une vente à crédit a changé : la dette passe de l'ancien au nouveau client.
+     * Refusé si un paiement a déjà été reçu, car il a été versé par l'ancien client.
+     */
+    @Transactional
+    public void transfererCreditsDeLaVente(String venteId, ClientEntity nouveauClient) {
+        for (CreditClientEntity credit : creditClientRepository.findByVenteId(venteId)) {
+            if (credit.getStatut() != StatutCredit.EN_ATTENTE && credit.getStatut() != StatutCredit.PARTIEL) {
+                continue;
+            }
+            ClientEntity ancienClient = credit.getClient();
+            if (ancienClient != null && nouveauClient.getId().equals(ancienClient.getId())) {
+                continue;
+            }
+            if (credit.getStatut() == StatutCredit.PARTIEL
+                    || credit.getMontantRestant().compareTo(credit.getMontantInitial()) != 0) {
+                throw new IllegalStateException(
+                        "Impossible de changer le client : ce crédit a déjà reçu des paiements");
+            }
+
+            BigDecimal restant = credit.getMontantRestant();
+            if (ancienClient != null) {
+                ancienClient.setDetteTotale(ancienClient.getDetteTotale().subtract(restant).max(BigDecimal.ZERO));
+                clientRepository.save(ancienClient);
+            }
+            nouveauClient.setDetteTotale(nouveauClient.getDetteTotale().add(restant));
+            clientRepository.save(nouveauClient);
+            credit.setClient(nouveauClient);
+            creditClientRepository.save(credit);
+            log.info("Crédit {} transféré au client {} (vente #{})", credit.getId(), nouveauClient.getId(), venteId);
+        }
+    }
+
+    /**
      * Solde tous les crédits actifs liés à une vente (quand le mode de paiement passe de CREDIT à autre chose).
      * Le crédit est conservé en historique avec statut SOLDE et montantRestant = 0.
      */
