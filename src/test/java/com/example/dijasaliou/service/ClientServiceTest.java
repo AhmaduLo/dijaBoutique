@@ -114,6 +114,55 @@ class ClientServiceTest {
     }
 
     // =========================================================
+    // creerClient — pas de doublon
+    // =========================================================
+
+    private ClientEntity fiche(String id, String telephone) {
+        return ClientEntity.builder().id(id).nom("Awa").telephone(telephone).tenant(tenantTest).build();
+    }
+
+    private void fichesExistantes(ClientEntity... fiches) {
+        when(tenantService.getCurrentTenant()).thenReturn(tenantTest);
+        when(clientRepository.findByNomExact("Awa", "uuid-boutique-test")).thenReturn(List.of(fiches));
+    }
+
+    @Test
+    @DisplayName("creerClient() — même nom et même numéro (format différent) → fiche existante")
+    void creerClient_memeNumeroReutiliseLaFiche() {
+        fichesExistantes(fiche("c1", "780000000"), fiche("c2", "+221 77 112 23 34"));
+
+        assertThat(clientService.creerClient(" Awa ", "771122334").getId()).isEqualTo("c2");
+        verify(clientRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("creerClient() — même nom mais autre numéro → nouvelle fiche")
+    void creerClient_autreNumeroCreeUneFiche() {
+        fichesExistantes(fiche("c1", "780000000"));
+        when(clientRepository.save(any())).thenReturn(fiche("c2", "771122334"));
+
+        assertThat(clientService.creerClient("Awa", "771122334").getId()).isEqualTo("c2");
+    }
+
+    @Test
+    @DisplayName("creerClient() — sans numéro, fiches d'une même personne → fiche existante")
+    void creerClient_sansNumeroReutiliseLaFiche() {
+        fichesExistantes(fiche("c1", "771122334"), fiche("c2", "771122334"));
+
+        assertThat(clientService.creerClient("Awa", null).getId()).isEqualTo("c1");
+        verify(clientRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("creerClient() — sans numéro mais homonymes → nouvelle fiche")
+    void creerClient_sansNumeroHomonymesCreeUneFiche() {
+        fichesExistantes(fiche("c1", "771122334"), fiche("c2", "780000000"));
+        when(clientRepository.save(any())).thenReturn(fiche("c3", null));
+
+        assertThat(clientService.creerClient("Awa", " ").getId()).isEqualTo("c3");
+    }
+
+    // =========================================================
     // rechercherClients — paramètre search
     // =========================================================
 
