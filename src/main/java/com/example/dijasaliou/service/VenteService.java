@@ -461,7 +461,13 @@ public class VenteService {
             return venteSauvegardee;
 
         } else if (aUnCreditActif) {
-            // Cas 3 : CRÉDIT → CRÉDIT — mettre à jour le montant et l'échéance du crédit existant
+            // Cas 3 : CRÉDIT → CRÉDIT — la dette suit le client choisi, puis on met à jour
+            // le montant et l'échéance du crédit existant
+            if (venteModifiee.getClientId() != null) {
+                ClientEntity client = resoudreClientPourCredit(venteModifiee, venteExistante);
+                creditClientService.transfererCreditsDeLaVente(id, client);
+                venteExistante.setClientRef(client);
+            }
             creditClientService.mettreAJourCreditDeLaVente(
                     id, venteExistante.getPrixTotal(), venteModifiee.getDateEcheance());
             venteExistante.setEstSoldee(false);

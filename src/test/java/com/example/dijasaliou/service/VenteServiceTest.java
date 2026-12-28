@@ -579,6 +579,56 @@ class VenteServiceTest {
         verify(stockService, never()).obtenirStockParNomProduit(any());
     }
 
+    private VenteEntity modificationCredit(String clientId) {
+        VenteEntity modifications = VenteEntity.builder()
+                .quantite(2.0).nomProduit("Ordinateur")
+                .prixUnitaire(new BigDecimal("600.00"))
+                .dateVente(LocalDateTime.now())
+                .modePaiement(VenteEntity.ModePaiementVente.CREDIT)
+                .build();
+        modifications.setClientId(clientId);
+        return modifications;
+    }
+
+    @Test
+    @DisplayName("modifierVente() — vente à crédit : changer le client déplace le crédit avant de changer le montant")
+    void modifierVente_creditChangementClient() {
+        venteValide.setId("test-id-1");
+        ClientEntity nouveau = new ClientEntity();
+        nouveau.setId("client-2");
+        nouveau.setTenant(tenantTest);
+        when(venteRepository.findById("test-id-1")).thenReturn(Optional.of(venteValide));
+        when(tenantService.getCurrentTenant()).thenReturn(tenantTest);
+        when(creditClientRepository.existsByVenteIdAndStatutIn(eq("test-id-1"), any())).thenReturn(true);
+        when(clientRepository.findById("client-2")).thenReturn(Optional.of(nouveau));
+        when(venteRepository.save(any())).thenReturn(venteValide);
+
+        venteService.modifierVente("test-id-1", modificationCredit("client-2"));
+
+        var ordre = inOrder(creditClientService);
+        ordre.verify(creditClientService).transfererCreditsDeLaVente("test-id-1", nouveau);
+        ordre.verify(creditClientService).mettreAJourCreditDeLaVente(eq("test-id-1"), any(), any());
+        assertThat(venteValide.getClientRef()).isSameAs(nouveau);
+    }
+
+    @Test
+    @DisplayName("modifierVente() — vente à crédit : client d'une autre boutique refusé")
+    void modifierVente_creditClientAutreBoutique() {
+        venteValide.setId("test-id-1");
+        ClientEntity etranger = new ClientEntity();
+        etranger.setId("client-3");
+        etranger.setTenant(autreenant());
+        when(venteRepository.findById("test-id-1")).thenReturn(Optional.of(venteValide));
+        when(tenantService.getCurrentTenant()).thenReturn(tenantTest);
+        when(creditClientRepository.existsByVenteIdAndStatutIn(eq("test-id-1"), any())).thenReturn(true);
+        when(clientRepository.findById("client-3")).thenReturn(Optional.of(etranger));
+
+        assertThatThrownBy(() -> venteService.modifierVente("test-id-1", modificationCredit("client-3")))
+                .isInstanceOf(IllegalArgumentException.class);
+        verify(creditClientService, never()).transfererCreditsDeLaVente(any(), any());
+        verify(venteRepository, never()).save(any());
+    }
+
     @Test
     @DisplayName("modifierVente() — lève SecurityException si tenant différent")
     void modifierVente_leveSecurityExceptionTenantDifferent() {

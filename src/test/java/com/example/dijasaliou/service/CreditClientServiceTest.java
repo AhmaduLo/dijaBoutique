@@ -122,6 +122,65 @@ class CreditClientServiceTest {
     }
 
     // =========================================================
+    // transfererCreditsDeLaVente
+    // =========================================================
+
+    private ClientEntity autreClient(String id, String dette) {
+        ClientEntity autre = new ClientEntity();
+        autre.setId(id);
+        autre.setNom("Autre");
+        autre.setDetteTotale(new BigDecimal(dette));
+        autre.setTenant(tenantTest);
+        return autre;
+    }
+
+    @Test
+    @DisplayName("transfererCreditsDeLaVente() — la dette passe de l'ancien au nouveau client")
+    void transfererCredits_deplaceLaDette() {
+        client.setDetteTotale(new BigDecimal("500.00"));
+        ClientEntity nouveau = autreClient("test-id-11", "50.00");
+        when(creditClientRepository.findByVenteId("test-id-5")).thenReturn(List.of(credit));
+
+        creditClientService.transfererCreditsDeLaVente("test-id-5", nouveau);
+
+        assertThat(client.getDetteTotale()).isEqualByComparingTo("300.00");
+        assertThat(nouveau.getDetteTotale()).isEqualByComparingTo("250.00");
+        assertThat(credit.getClient()).isSameAs(nouveau);
+        verify(creditClientRepository).save(credit);
+    }
+
+    @Test
+    @DisplayName("transfererCreditsDeLaVente() — refusé si un paiement a déjà été reçu")
+    void transfererCredits_refuseSiPaiement() {
+        client.setDetteTotale(new BigDecimal("150.00"));
+        credit.setMontantRestant(new BigDecimal("150.00"));
+        credit.setStatut(StatutCredit.PARTIEL);
+        ClientEntity nouveau = autreClient("test-id-11", "0.00");
+        when(creditClientRepository.findByVenteId("test-id-5")).thenReturn(List.of(credit));
+
+        assertThatThrownBy(() -> creditClientService.transfererCreditsDeLaVente("test-id-5", nouveau))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("paiements");
+        assertThat(credit.getClient()).isSameAs(client);
+        assertThat(client.getDetteTotale()).isEqualByComparingTo("150.00");
+        assertThat(nouveau.getDetteTotale()).isEqualByComparingTo("0.00");
+    }
+
+    @Test
+    @DisplayName("transfererCreditsDeLaVente() — même client : rien ne change, même avec un paiement")
+    void transfererCredits_memeClient() {
+        credit.setMontantRestant(new BigDecimal("150.00"));
+        credit.setStatut(StatutCredit.PARTIEL);
+        when(creditClientRepository.findByVenteId("test-id-5")).thenReturn(List.of(credit));
+
+        creditClientService.transfererCreditsDeLaVente("test-id-5", autreClient("test-id-10", "0.00"));
+
+        assertThat(credit.getClient()).isSameAs(client);
+        verify(clientRepository, never()).save(any());
+        verify(creditClientRepository, never()).save(any());
+    }
+
+    // =========================================================
     // enregistrerPaiement — validations
     // =========================================================
 
